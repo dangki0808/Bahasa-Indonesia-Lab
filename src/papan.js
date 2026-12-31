@@ -1,0 +1,16 @@
+/* ====== PUTAR PENJELASAN: contoh dibuka langkah demi langkah, dibacakan kalau ada suara Indonesia ====== */
+const lisan=s=>String(s).replace(/<\/(?:p|li|tr|td|th|div)>|<br>/g,', ').replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,' dan ').replace(/&lt;/g,' kurang dari ').replace(/&gt;/g,' lebih dari ').replace(/→/g,' menjadi ').replace(/…/g,' titik-titik ').replace(/\s+/g,' ').replace(/(, )+/g,', ').trim();
+const suaraID=()=>{try{return speechSynthesis.getVoices().find(v=>/^id/i.test(v.lang))||null}catch(e){return null}};
+try{speechSynthesis.getVoices()}catch(e){}
+/* memasang pemutar pada kartu contoh; mengembalikan fungsi henti */
+let putarAktif=null;const putarHenti=()=>{if(putarAktif)putarAktif()};
+function pasangPutar(c,x,buka,tutup){const row=c.lastElementChild,b=document.createElement('button');b.className='btn sm';b.innerHTML='▶ Putar penjelasan';row.appendChild(b);
+  const bar=document.createElement('div');bar.className='putar';bar.hidden=true;c.appendChild(bar);let t=null,i=-1,main=false,sesi=0;
+  const T=[lisan(x.q),...x.s.map(s=>lisan(s[0])+'. '+lisan(s[1])),'Modifikasi. '+lisan(x.m)];S.pt=S.pt||{v:1,r:1};
+  const stop=()=>{sesi++;clearTimeout(t);try{speechSynthesis.cancel()}catch(e){}main=false;ui()},mark=()=>$$('li',c).forEach((e,k)=>e.classList.toggle('kini',main&&k===i-1));
+  const ui=()=>{bar.hidden=i<0;b.hidden=i>=0;if(i<0)return;const v=suaraID();bar.innerHTML=`<div class="bar"><i style="width:${100*(i+1)/T.length}%"></i></div><div class="row" style="gap:6px;margin-top:8px"><button class="btn sm primary" data-pp>${main?'⏸ Jeda':i>=T.length-1?'↺ Ulang':'▶ Lanjut'}</button><button class="btn sm" data-pb>◀ Mundur</button><button class="btn sm" data-pr>Kecepatan ${idn(S.pt.r)}×</button><button class="btn sm" data-pv aria-pressed="${!!S.pt.v}">${S.pt.v?'🔊 Suara nyala':'🔇 Suara mati'}</button><button class="btn sm" data-px>Tutup</button></div>${S.pt.v&&!v?'<p class="note">Perangkat ini belum punya suara bahasa Indonesia, jadi langkahnya dibuka tanpa dibacakan.</p>':''}`;
+    $('[data-pp]',bar).onclick=()=>{if(main){stop();mark()}else{if(i>=T.length-1)i=0;play()}};$('[data-pb]',bar).onclick=()=>{i=Math.max(0,i-1);stop();buka(i);mark()};$('[data-pr]',bar).onclick=()=>{S.pt.r={0.75:1,1:1.25,1.25:1.5,1.5:.75}[S.pt.r]||1;save();if(main){stop();play()}else ui()};$('[data-pv]',bar).onclick=()=>{S.pt.v=S.pt.v?0:1;save();if(main){stop();play()}else ui()};$('[data-px]',bar).onclick=()=>{i=-1;stop();mark();putarAktif=null}};
+  const play=()=>{if(putarAktif&&putarAktif!==henti)putarAktif();putarAktif=henti;clearTimeout(t);main=true;const me=++sesi;buka(Math.min(i,x.s.length)+(i>x.s.length?1:0));ui();mark();
+    const lanjut=()=>{if(me!==sesi)return;if(i<T.length-1){i++;play()}else{main=false;ui();mark()}};const v=S.pt.v&&suaraID(),dur=Math.max(2600,T[i].length*62)/S.pt.r;
+    if(v){const u=new SpeechSynthesisUtterance(T[i]);u.voice=v;u.lang=v.lang;u.rate=S.pt.r;let sudah=false;const go=()=>{if(sudah)return;sudah=true;clearTimeout(t);setTimeout(lanjut,500)};u.onend=go;u.onerror=()=>{if(me===sesi&&!sudah){clearTimeout(t);t=setTimeout(go,dur)}};speechSynthesis.speak(u);t=setTimeout(go,dur*3+4000)}else t=setTimeout(lanjut,dur)};
+  const henti=()=>{stop();mark()};b.onclick=()=>{i=0;tutup();play()}}

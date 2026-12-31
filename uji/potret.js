@@ -1,0 +1,1 @@
+const W=+process.argv[2]||1280,L=process.argv.slice(3);require('./base')(W,async(p,go)=>{for(const h of L){const f=h.endsWith('!');await go(h.replace('!',''));await p.waitForTimeout(150);await p.screenshot({path:`/tmp/p_${W}_${h.replace('!','')}.png`,fullPage:f})}});
